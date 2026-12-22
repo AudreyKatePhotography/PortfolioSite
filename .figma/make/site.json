@@ -1,1 +1,10 @@
-{}
+{
+  "description": "Showcases a quirky art student’s work in smooth, scrollable galleries, with playful navigation that makes exploring their portfolio fun and easy.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
