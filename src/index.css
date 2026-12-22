@@ -1,14 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=Caveat:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bodoni Moda', Georgia, serif;
+  --font-hand: 'Caveat', cursive;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --color-ink: #141412;
-  --color-paper: #f6f3eb;
-  --color-muted: #c2beb3;
-  --color-line: #424039;
-  --color-acid: #dbfb72;
+  --color-ink: #30251f;
+  --color-paper: #f7f1e6;
+  --color-stock: #fff9ee;
+  --color-muted: #65534b;
+  --color-line: #c8b5a4;
+  --color-berry: #76283f;
+  --color-rose: #ebc4c9;
   --animate-slide-in: slide-in 360ms cubic-bezier(.2,.75,.25,1) both;
   --animate-slide-back: slide-back 360ms cubic-bezier(.2,.75,.25,1) both;
   @keyframes slide-in {
@@ -29,10 +33,9 @@
   }
 
   body {
-    background-color: var(--color-ink);
-    background-image: radial-gradient(#f6f3eb13 .65px, transparent .65px);
-    background-size: 5px 5px;
-    color: var(--color-paper);
+    background-color: var(--color-paper);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.18' filter='url(%23g)'/%3E%3C/svg%3E");
+    color: var(--color-ink);
     font-family: var(--font-sans);
   }
 
