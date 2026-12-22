@@ -1,9 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --color-ink: #141412;
+  --color-paper: #f6f3eb;
+  --color-muted: #c2beb3;
+  --color-line: #424039;
+  --color-acid: #dbfb72;
+  --animate-slide-in: slide-in 360ms cubic-bezier(.2,.75,.25,1) both;
+  --animate-slide-back: slide-back 360ms cubic-bezier(.2,.75,.25,1) both;
+  @keyframes slide-in {
+    from { opacity: .3; transform: translateX(6%); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes slide-back {
+    from { opacity: .3; transform: translateX(-6%); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+}
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-ink);
+    background-image: radial-gradient(#f6f3eb13 .65px, transparent .65px);
+    background-size: 5px 5px;
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+  }
+
+  body:has(dialog[open]) {
+    overflow: hidden;
   }
 
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
