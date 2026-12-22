@@ -4,21 +4,24 @@ const collections = [
   { slug: 'illustration', name: 'Illustration', note: 'Drawings & oddities', color: '#dbfb72', icon: 'eye', works: [
     { name: 'The Watcher', medium: 'Digital illustration', year: '2025', ink: '#bb9cfc', dark: '#251148', form: 'flower' },
     { name: 'Soft Signals', medium: 'Digital ink', year: '2025', ink: '#f9a7bb', dark: '#461335', form: 'rings' },
-    { name: 'Night Garden', medium: 'Digital illustration', year: '2024', ink: '#c5e889', dark: '#203c28', form: 'flower' },
+    { name: 'Night Garden', medium: 'Digital illustration', year: '2024', ink: '#c5e889', dark: '#203c28', form: 'flower', portrait: true },
   ] },
   { slug: 'mixed-media', name: 'Mixed media', note: 'Cut, paste, repeat', color: '#c4aafa', icon: 'cut', works: [
     { name: 'Scraps of a Dream', medium: 'Digital collage', year: '2025', ink: '#ffd991', dark: '#623525', form: 'collage' },
-    { name: 'Static Bloom', medium: 'Ink & collage', year: '2024', ink: '#fed1ea', dark: '#471d45', form: 'flower' },
+    { name: 'Static Bloom', medium: 'Ink & collage', year: '2024', ink: '#fed1ea', dark: '#471d45', form: 'flower', portrait: true },
     { name: 'Paper Planets', medium: 'Paper collage', year: '2024', ink: '#a8d6fb', dark: '#16376a', form: 'collage' },
   ] },
   { slug: 'experiments', name: 'Experiments', note: 'Happy accidents', color: '#ffac9f', icon: 'spark', works: [
     { name: 'Please Hold', medium: 'Generative study', year: '2025', ink: '#fdad9e', dark: '#531b2a', form: 'rings' },
-    { name: 'False Orbit', medium: 'Vector study', year: '2025', ink: '#d7fa76', dark: '#2b3920', form: 'rings' },
+    { name: 'False Orbit', medium: 'Vector study', year: '2025', ink: '#d7fa76', dark: '#2b3920', form: 'rings', portrait: true },
     { name: 'Out of Register', medium: 'Digital assemblage', year: '2024', ink: '#c0a2f9', dark: '#322254', form: 'collage' },
   ] },
 ] as const
 
-type Work = typeof collections[number]['works'][number]
+type Work = typeof collections[number]['works'][number] & {
+  portrait?: boolean
+  image?: { src: string; alt: string }
+}
 type IconName = 'eye' | 'cut' | 'spark' | 'diagonal' | 'left' | 'right' | 'close'
 const number = (n: number) => String(n).padStart(2, '0')
 const positions = [[94, 95], [536, 86], [544, 290], [127, 294], [173, 85], [463, 311], [471, 118], [211, 252], [357, 49], [87, 215], [360, 311], [575, 200]]
@@ -38,9 +41,21 @@ function Icon({ name, className = '' }: { name: IconName; className?: string }) 
 
 function Artwork({ work }: { work: Work }) {
   const id = useId()
+  const [failedImage, setFailedImage] = useState<string>()
   const ref = (name: string) => `url(#${id}-${name})`
+  const [width, height] = work.portrait ? [400, 560] : [640, 400]
+  const orbitTransform = work.portrait ? 'translate(200 280) rotate(90) scale(.94) translate(-325 -200)' : undefined
+  const image = work.image
+
+  if (image && failedImage !== image.src) {
+    return <img src={image.src} alt={image.alt} onError={() => setFailedImage(image.src)} className="block h-full w-full object-contain" draggable={false} />
+  }
+  if (image) {
+    return <div role="img" aria-label={`${work.name}: image unavailable`} className="grid h-full place-items-center p-4 text-center font-mono text-sm text-muted">Artwork image unavailable.</div>
+  }
+
   return (
-    <svg className="block h-full w-full" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${work.name}, ${work.medium.toLowerCase()}`}>
+    <svg className="block h-full w-full" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`${work.name}, ${work.medium.toLowerCase()}`}>
       <defs>
         <radialGradient id={`${id}-bg`}><stop stopColor={work.ink} /><stop offset="1" stopColor={work.dark} /></radialGradient>
         <linearGradient id={`${id}-petal`} x1="0%" y1="100%" x2="80%" y2="15%"><stop stopColor="#170f27" /><stop offset=".47" stopColor={work.dark} /><stop offset=".83" stopColor={work.ink} /><stop offset="1" stopColor="#fff4ff" /></linearGradient>
@@ -48,15 +63,16 @@ function Artwork({ work }: { work: Work }) {
         <pattern id={`${id}-dots`} width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#160e22" opacity=".48" /></pattern>
         <filter id={`${id}-noise`} x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" stitchTiles="stitch" /></filter>
       </defs>
-      <rect width="640" height="400" fill={ref('bg')} />
-      <rect width="640" height="400" fill={ref('dots')} />
-      <g fill="none" stroke={work.ink} strokeWidth=".8" opacity=".7">
+      <rect width={width} height={height} fill={ref('bg')} />
+      <rect width={width} height={height} fill={ref('dots')} />
+      <g fill="none" stroke={work.ink} strokeWidth=".8" opacity=".7" transform={orbitTransform}>
         <ellipse cx="325" cy="200" rx="228" ry="111" transform="rotate(-17 325 200)" />
         <ellipse cx="325" cy="200" rx="246" ry="92" transform="rotate(19 325 200)" strokeDasharray="2 5" />
         <circle cx="325" cy="199" r="145" strokeDasharray="1 5" />
-        <path d="M35 54V31h22m526 0h22v23M35 345v23h22m526 0h22v-23" />
       </g>
-      <g fill="#fff0ff">{positions.map(([x, y], i) => <path key={i} transform={`translate(${x} ${y}) scale(${i % 3 === 0 ? 1.1 : .52})`} d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z" />)}</g>
+      <path d={`M35 54V31h22M${width - 57} 31h22v23M35 ${height - 55}v23h22M${width - 57} ${height - 32}h22v-23`} fill="none" stroke={work.ink} strokeWidth=".8" opacity=".7" />
+      <g fill="#fff0ff" transform={orbitTransform}>{positions.map(([x, y], i) => <path key={i} transform={`translate(${x} ${y}) scale(${i % 3 === 0 ? 1.1 : .52})`} d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z" />)}</g>
+      <g transform={work.portrait ? 'translate(-120 80)' : undefined}>
       {work.form === 'flower' && <>
         <g transform="translate(328 174) rotate(-11)">
           <path d="M2 14C18 75-39 110-14 198" fill="none" stroke="#241333" strokeWidth="12" />
@@ -86,8 +102,9 @@ function Artwork({ work }: { work: Work }) {
         <circle cx="66" cy="-35" r="48" fill={ref('dots')} stroke="#f5e7d6" />
         {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${-108 + i * 16} ${78 - i * 6}l42-25`} stroke={work.dark} />)}
       </g>}
-      <rect width="640" height="400" filter={ref('noise')} opacity=".36" className="mix-blend-soft-light" />
-      <path d="M0 0h640v400H0z" fill={ref('dots')} opacity=".34" />
+      </g>
+      <rect width={width} height={height} filter={ref('noise')} opacity=".36" className="mix-blend-soft-light" />
+      <rect width={width} height={height} fill={ref('dots')} opacity=".34" />
     </svg>
   )
 }
@@ -133,7 +150,7 @@ function GalleryPage({ index }: { index: number }) {
           <p className="mt-4 font-mono text-sm text-muted">{collection.note} / {number(count)} WORKS</p>
         </header>
         <figure aria-label={`${collection.name} artwork carousel`} className="min-w-0">
-          <div className="touch-pan-y select-none overflow-hidden border border-line" onPointerDown={event => {
+          <div className="h-[clamp(16rem,88vw,30rem)] touch-pan-y select-none overflow-hidden border border-line bg-[radial-gradient(ellipse_at_center,#302c2b,#1a1917_75%)] p-3 sm:p-5 lg:h-[clamp(24rem,57svh,35rem)]" onPointerDown={event => {
             if (!event.isPrimary || event.button !== 0) return
             pointer.current = { x: event.clientX, y: event.clientY }
             event.currentTarget.setPointerCapture(event.pointerId)
@@ -144,7 +161,7 @@ function GalleryPage({ index }: { index: number }) {
             if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1)
             pointer.current = null
           }}>
-            <div key={slide} className={`aspect-[1.6] ${direction < 0 ? 'animate-slide-back' : 'animate-slide-in'}`}><Artwork work={current} /></div>
+            <div key={slide} className={`h-full ${direction < 0 ? 'animate-slide-back' : 'animate-slide-in'}`}><Artwork work={current} /></div>
           </div>
           <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
             <div aria-live="polite" aria-atomic="true"><h2 className="text-xl font-bold">{current.name}</h2><p className="font-mono text-sm text-muted">{current.medium} / {current.year}</p><span className="sr-only">Artwork {slide + 1} of {count}</span></div>
