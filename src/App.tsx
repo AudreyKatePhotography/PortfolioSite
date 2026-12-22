@@ -2,19 +2,37 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 const collections = [
   { slug: 'illustration', name: 'Illustration', note: 'Drawings & oddities', color: '#ead0d2', icon: 'eye', works: [
-    { name: 'The Watcher', medium: 'Digital illustration', year: '2025', ink: '#bb9cfc', dark: '#251148', form: 'flower' },
-    { name: 'Soft Signals', medium: 'Digital ink', year: '2025', ink: '#f9a7bb', dark: '#461335', form: 'rings' },
-    { name: 'Night Garden', medium: 'Digital illustration', year: '2024', ink: '#c5e889', dark: '#203c28', form: 'flower', portrait: true },
+    { name: 'The Watcher', medium: 'Digital illustration', year: '2025', ink: '#bb9cfc', dark: '#251148', form: 'flower',
+      story: 'I wanted to make the kind of flower you’d lean in to smell, then immediately regret getting that close to. The eye started as a sketchbook doodle and became the one part of the drawing that looks straight back at you.',
+      process: 'I built the petals from repeated ink shapes, varying their size and angle so the bloom wouldn’t feel too neat. Thin veins and a layer of grain give the purple a worn, print-like finish.' },
+    { name: 'Soft Signals', medium: 'Digital ink', year: '2025', ink: '#f9a7bb', dark: '#461335', form: 'rings',
+      story: 'A drawing about the way a little sound can fill a whole room. The center stays still while the lines around it drift, like a signal that hasn’t quite found its receiver.',
+      process: 'I drew offset loops in pale pink and white, thickening every few lines to break up the rhythm. The small glossy center gives the eye a place to land.' },
+    { name: 'Night Garden', medium: 'Digital illustration', year: '2024', ink: '#c5e889', dark: '#203c28', form: 'flower', portrait: true,
+      story: 'An imaginary plant for a garden you’d only visit after dark. I kept the stem long and let the bloom take up the middle of the tall page, with room for the green to fade into shadow.',
+      process: 'I layered curved petal shapes, fine vein lines, and dotted guides. The warm green highlights are concentrated around the eye instead of lighting the whole plant evenly.' },
   ] },
   { slug: 'mixed-media', name: 'Mixed media', note: 'Cut, paste, repeat', color: '#e8d9ad', icon: 'cut', works: [
-    { name: 'Scraps of a Dream', medium: 'Digital collage', year: '2025', ink: '#ffd991', dark: '#623525', form: 'collage' },
-    { name: 'Static Bloom', medium: 'Ink & collage', year: '2024', ink: '#fed1ea', dark: '#471d45', form: 'flower', portrait: true },
-    { name: 'Paper Planets', medium: 'Paper collage', year: '2024', ink: '#a8d6fb', dark: '#16376a', form: 'collage' },
+    { name: 'Scraps of a Dream', medium: 'Digital collage', year: '2025', ink: '#ffd991', dark: '#623525', form: 'collage',
+      story: 'This started with the few shapes you can still remember right after waking up. I tried to arrange them without making the whole thing make too much sense.',
+      process: 'I stacked irregular silhouettes like torn paper, then crossed the softer circles with a sharp strip of yellow. The dotted overlay ties the pieces together without smoothing out their edges.' },
+    { name: 'Static Bloom', medium: 'Ink & collage', year: '2024', ink: '#fed1ea', dark: '#471d45', form: 'flower', portrait: true,
+      story: 'I was playing with what happens when a delicate flower and the texture of a bad photocopy share the same page. The pink is sweet; the staring eye is decidedly not.',
+      process: 'I combined fine ink lines with grain, repeated the petal shapes, and mounted the bloom against a tall field of lavender. Leaving the corners quiet made the texture easier to see.' },
+    { name: 'Paper Planets', medium: 'Paper collage', year: '2024', ink: '#a8d6fb', dark: '#16376a', form: 'collage',
+      story: 'A tiny solar system made to feel like something you could shuffle around on a desk. I liked the idea of a planet getting partly hidden behind a strip of paper instead of another planet.',
+      process: 'The composition is built from a few cut-paper shapes and contrasting textures. I kept the blue and cream palette simple so you can follow which layers sit on top.' },
   ] },
   { slug: 'experiments', name: 'Experiments', note: 'Happy accidents', color: '#d6debf', icon: 'spark', works: [
-    { name: 'Please Hold', medium: 'Generative study', year: '2025', ink: '#fdad9e', dark: '#531b2a', form: 'rings' },
-    { name: 'False Orbit', medium: 'Vector study', year: '2025', ink: '#d7fa76', dark: '#2b3920', form: 'rings', portrait: true },
-    { name: 'Out of Register', medium: 'Digital assemblage', year: '2024', ink: '#c0a2f9', dark: '#322254', form: 'collage' },
+    { name: 'Please Hold', medium: 'Generative study', year: '2025', ink: '#fdad9e', dark: '#531b2a', form: 'rings',
+      story: 'Inspired by the rhythm of hold music: the same phrase over and over, slowly becoming stranger the longer you listen.',
+      process: 'I used one loop as a starting point, then changed its angle, offset, and line weight across a sequence. The places where the lines bunch together are my favorite part.' },
+    { name: 'False Orbit', medium: 'Vector study', year: '2025', ink: '#d7fa76', dark: '#2b3920', form: 'rings', portrait: true,
+      story: 'I wanted these rings to look like they’re circling something, without agreeing on where the center is. The tall format makes the sideways movement feel a little less predictable.',
+      process: 'I rotated and shifted a run of ellipses, then used thin guide lines to suggest a second orbit behind them. Acid-green lines keep the dense center distinct from the background.' },
+    { name: 'Out of Register', medium: 'Digital assemblage', year: '2024', ink: '#c0a2f9', dark: '#322254', form: 'collage',
+      story: 'A small experiment in treating misalignment as the main event. The bits that look as if they should line up are the ones I wanted to keep a little off.',
+      process: 'I offset the graphic layers, let the halftone show through, and left a few edges exposed. The lavender and black shapes borrow from the look of a print that slipped between passes.' },
   ] },
 ] as const
 
@@ -113,6 +131,47 @@ const control = 'grid size-11 shrink-0 cursor-pointer place-items-center rounded
 const home = import.meta.env.BASE_URL
 const galleryUrl = (slug: string) => `${home}gallery/${slug}`
 
+function GalleryIndex({ openAbout }: { openAbout: (target: HTMLElement) => void }) {
+  const [preview, setPreview] = useState(0)
+  const featured = collections[preview].works[0]
+  const total = collections.reduce((count, entry) => count + entry.works.length, 0)
+
+  return (
+    <section id="galleries" aria-labelledby="index-title" className="grid gap-7 py-6 sm:gap-9 sm:py-9 lg:grid-cols-[.85fr_1.15fr] lg:gap-11">
+      <div className="relative flex flex-col justify-between gap-7 overflow-hidden bg-berry p-6 text-stock shadow-[4px_4px_0_#d5a6af] sm:p-8 lg:p-9">
+        <div>
+          <p className="flex items-center gap-2.5 font-mono text-sm uppercase tracking-wider"><Icon name="spark" className="size-4" /> The portfolio of Max Ink</p>
+          <h1 id="index-title" className="mt-3 font-display text-[clamp(3.65rem,9.5vw,7rem)] leading-[.88] font-medium tracking-[-.07em] lg:text-[clamp(4rem,7vw,6.6rem)]">Odd <span className="italic text-rose">Works.</span></h1>
+          <p className="mt-4 max-w-[32ch] text-base leading-relaxed">An index of drawings, cut paper, and ideas that got a little out of hand.</p>
+        </div>
+        <figure className="relative mx-auto hidden w-[90%] max-w-[420px] -rotate-2 bg-stock p-2.5 text-berry lg:block">
+          <span aria-hidden="true" className="pointer-events-none absolute -top-2.5 left-[34%] z-10 h-5 w-[32%] rotate-3 bg-[#e8d2a9df] [clip-path:polygon(2%_0,100%_3%,98%_100%,0_95%)]" />
+          <div key={preview} className="aspect-[1.6] animate-slide-in"><Artwork work={featured} /></div>
+          <figcaption className="flex flex-wrap items-center justify-between gap-x-3 pt-1.5"><span className="font-hand text-[1.55rem] leading-none">{featured.name}</span><span className="font-mono text-sm">FILE {number(preview + 1)}</span></figcaption>
+        </figure>
+      </div>
+      <nav aria-label="Gallery index" className="min-w-0 lg:py-2">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+          <h2 className="font-display text-4xl leading-none font-semibold tracking-tight text-berry sm:text-5xl">Work index</h2>
+          <span className="font-mono text-sm text-muted uppercase">{number(collections.length)} galleries / {number(total)} works</span>
+        </div>
+        <ol className="space-y-2">
+          {collections.map((entry, index) => (
+            <li key={entry.slug}>
+              <a href={galleryUrl(entry.slug)} onFocus={() => setPreview(index)} onPointerEnter={event => { if (event.pointerType === 'mouse') setPreview(index) }} style={{ backgroundColor: preview === index ? entry.color : undefined }} className="group grid min-h-[88px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border border-berry/35 bg-stock/55 px-3 py-2.5 text-berry transition-colors sm:min-h-[103px] sm:gap-5 sm:px-5">
+                <span style={{ backgroundColor: entry.color }} className="grid size-11 place-items-center border border-berry/30 font-mono text-sm sm:size-13">{number(index + 1)}</span>
+                <span className="min-w-0"><span className="block font-display text-[clamp(1.65rem,4vw,2.7rem)] leading-none font-semibold tracking-[-.04em]">{entry.name}</span><span className="mt-1 block text-sm text-muted">{entry.note}</span></span>
+                <Icon name="diagonal" className="size-5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:size-6" />
+              </a>
+            </li>
+          ))}
+        </ol>
+        <button type="button" onClick={event => openAbout(event.currentTarget)} className="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 text-left font-hand text-[1.65rem] text-berry underline-offset-4 hover:underline">A note from the artist <Icon name="right" className="size-4" /></button>
+      </nav>
+    </section>
+  )
+}
+
 function StudioCollage() {
   const [photoFailed, setPhotoFailed] = useState(false)
   return (
@@ -166,14 +225,15 @@ function GalleryPage({ index }: { index: number }) {
 
   return (
     <section aria-labelledby="collection-title" className="py-6 sm:py-9">
-      <a href={`${home}#galleries`} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm uppercase text-berry hover:underline"><Icon name="left" className="size-4" /> All galleries</a>
-      <div className="mt-5 grid gap-7 lg:grid-cols-[.68fr_1.32fr] lg:items-start lg:gap-12">
-        <header className="min-w-0 text-berry lg:pt-4">
-          <p style={{ backgroundColor: collection.color }} className="inline-flex -rotate-2 items-center gap-3 px-3 py-2 font-mono text-sm tracking-wider uppercase"><Icon name={collection.icon} className="size-5" /> Collection / {number(index + 1)}</p>
-          <h1 id="collection-title" className="mt-5 font-display text-[clamp(2.8rem,5vw,4.6rem)] leading-[.95] font-medium tracking-[-.045em]">{collection.name}</h1>
-          <p className="mt-3 font-hand text-3xl">{collection.note}</p>
-          <p className="mt-3 font-mono text-sm text-muted">{number(count)} WORKS</p>
-        </header>
+      <a href={home} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm uppercase text-berry hover:underline"><Icon name="left" className="size-4" /> All galleries</a>
+      <header className="mt-3 mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5 text-berry lg:mb-8">
+        <div>
+          <p className="flex items-center gap-2 font-mono text-sm tracking-wider uppercase"><Icon name={collection.icon} className="size-5" /> Collection / {number(index + 1)}</p>
+          <h1 id="collection-title" className="mt-2 font-display text-[clamp(2.8rem,5vw,4.6rem)] leading-[.95] font-medium tracking-[-.045em]">{collection.name}</h1>
+        </div>
+        <p className="font-hand text-3xl">{collection.note}</p>
+      </header>
+      <div className="grid gap-7 lg:grid-cols-[1.28fr_1fr] lg:items-start lg:gap-8 xl:gap-12">
         <figure aria-label={`${collection.name} artwork carousel`} className="min-w-0">
           <div style={{ backgroundColor: collection.color }} className="h-[clamp(16rem,88vw,30rem)] touch-pan-y select-none overflow-hidden border-[8px] border-stock p-3 shadow-[1px_4px_12px_#492c2f25] sm:border-[12px] sm:p-5 lg:h-[clamp(24rem,57svh,35rem)]" onPointerDown={event => {
             if (!event.isPrimary || event.button !== 0) return
@@ -189,7 +249,8 @@ function GalleryPage({ index }: { index: number }) {
             <div key={slide} className={`h-full ${direction < 0 ? 'animate-slide-back' : 'animate-slide-in'}`}><Artwork work={current} /></div>
           </div>
           <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
-            <div aria-live="polite" aria-atomic="true"><h2 className="font-display text-2xl font-semibold text-berry">{current.name}</h2><p className="font-mono text-sm text-muted">{current.medium} / {current.year}</p><span className="sr-only">Artwork {slide + 1} of {count}</span></div>
+            <p className="font-mono text-sm text-muted uppercase">Browse artwork</p>
+            <p className="sr-only" aria-live="polite" aria-atomic="true">{current.name}, artwork {slide + 1} of {count}</p>
             <div className="flex items-center gap-3">
               <button type="button" onClick={() => move(-1)} aria-label="Previous artwork" className={control}><Icon name="left" className="size-5" /></button>
               <span aria-hidden="true" className="font-mono text-sm text-muted">{number(slide + 1)} / {number(count)}</span>
@@ -197,6 +258,21 @@ function GalleryPage({ index }: { index: number }) {
             </div>
           </figcaption>
         </figure>
+        <article aria-labelledby="artwork-title" className="min-w-0 border border-line bg-stock px-5 py-6 shadow-[3px_3px_0_#c8b5a45c] sm:px-8 sm:py-7">
+          <p className="inline-block -rotate-2 bg-rose px-2 py-1 font-mono text-sm text-berry uppercase">Studio notes / {number(slide + 1)}</p>
+          <h2 id="artwork-title" className="mt-4 font-display text-[clamp(2.15rem,3.9vw,3.5rem)] leading-[1.03] font-semibold tracking-[-.04em] text-berry">{current.name}</h2>
+          <dl className="my-5 grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-x-4 gap-y-3 border-y border-line py-3 text-sm min-[420px]:grid-cols-[minmax(0,1.6fr)_minmax(0,.65fr)_minmax(0,1fr)]">
+            {[
+              ['Medium', current.medium],
+              ['Year', current.year],
+              ['Format', 'portrait' in current && current.portrait ? 'Portrait' : 'Landscape'],
+            ].map(([label, value]) => <div key={label}><dt className="font-mono text-muted uppercase">{label}</dt><dd className="mt-0.5 font-semibold text-ink">{value}</dd></div>)}
+          </dl>
+          <div className="max-w-[62ch] space-y-5 text-[17px] leading-relaxed text-ink">
+            <section><h3 className="mb-1 font-hand text-[1.7rem] leading-tight font-bold text-berry">Behind the piece</h3><p>{current.story}</p></section>
+            <section><h3 className="mb-1 font-hand text-[1.7rem] leading-tight font-bold text-berry">How it was made</h3><p>{current.process}</p></section>
+          </div>
+        </article>
       </div>
       <nav aria-label="Other galleries" className="mt-8 flex flex-wrap gap-x-7 gap-y-1 border-t border-line pt-3 sm:mt-10">
         {collections.filter(entry => entry !== collection).map(entry => (
@@ -212,6 +288,11 @@ export default function App() {
   const opener = useRef<HTMLElement | null>(null)
   const index = collections.findIndex(entry => galleryUrl(entry.slug) === window.location.pathname.replace(/\/+$/, ''))
 
+  function openAbout(target: HTMLElement) {
+    opener.current = target
+    dialog.current?.showModal()
+  }
+
   useEffect(() => {
     if (index < 0 && window.location.hash === '#galleries') {
       document.getElementById('galleries')?.scrollIntoView()
@@ -222,44 +303,14 @@ export default function App() {
     <div className="mx-auto flex min-h-screen w-full max-w-[1320px] flex-col px-5 sm:px-10 lg:px-16">
       <header className="flex min-h-[70px] items-center justify-between gap-3 border-b border-berry/45 text-berry">
         <a href={home} aria-label="Max Ink home" className="flex min-h-11 items-center gap-2.5 font-display text-[27px] leading-none font-semibold italic"><span className="grid size-8 -rotate-6 place-items-center rounded-full border border-berry"><Icon name="spark" className="size-4" /></span> max ink</a>
-        <span aria-hidden="true" className="hidden font-mono text-sm tracking-wider uppercase md:block">The sketchbook files</span>
-        <nav aria-label="Main navigation" className="flex items-center gap-5 font-mono text-sm uppercase sm:gap-8">
-          <a href={index >= 0 ? `${home}#galleries` : '#galleries'} className="flex min-h-11 items-center underline decoration-berry/55 underline-offset-4 hover:decoration-berry">Work</a>
-          <button type="button" onClick={event => { opener.current = event.currentTarget; dialog.current?.showModal() }} className="min-h-11 cursor-pointer uppercase hover:underline hover:underline-offset-4">About</button>
+        <nav aria-label="Main navigation" className="flex min-h-11 items-center divide-x divide-line border border-line font-mono text-sm uppercase">
+          <a href={home} aria-current={index < 0 ? 'page' : undefined} className={`flex min-h-11 items-center gap-2 px-3 sm:px-4 ${index < 0 ? 'bg-berry text-stock' : 'hover:bg-rose'}`}>Index <Icon name="diagonal" className="hidden size-3.5 sm:block" /></a>
+          <button type="button" onClick={event => openAbout(event.currentTarget)} className="min-h-11 cursor-pointer px-3 uppercase hover:bg-rose sm:px-4">About</button>
         </nav>
       </header>
 
       <main className="flex-1">
-        {index >= 0 ? <GalleryPage index={index} /> : <>
-        <section aria-labelledby="hero-title" className="grid items-center gap-3 pt-9 pb-5 md:grid-cols-[.87fr_1.13fr] md:gap-5 md:pt-9 md:pb-7 lg:gap-11">
-          <div className="relative z-10 md:pb-4">
-            <div className="mb-4 inline-block -rotate-2 bg-berry px-3 py-1.5 font-mono text-sm tracking-wider text-stock uppercase">A portfolio by Max Ink</div>
-            <h1 id="hero-title" className="font-display text-[clamp(4.5rem,13vw,8.6rem)] leading-[.78] font-medium tracking-[-.065em] text-berry md:text-[clamp(5.35rem,10vw,8.35rem)]">Odd<br /><span className="italic">Works</span>.</h1>
-            <p className="mt-6 max-w-[320px] text-[17px] leading-relaxed text-muted sm:text-lg">Art student, professional doodler, and collector of weird little ideas.</p>
-            <a href="#galleries" className="mt-4 inline-flex min-h-12 items-center gap-3 border-b border-berry font-mono text-sm font-semibold text-berry uppercase transition-colors hover:bg-rose/55">Flip through the work <Icon name="right" className="size-4" /></a>
-          </div>
-          <StudioCollage />
-        </section>
-
-        <section id="galleries" aria-labelledby="gallery-title" className="scroll-mt-5 border-t border-berry/45 pt-4 pb-10">
-          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="gallery-title" className="font-display text-4xl leading-none font-semibold tracking-tight text-berry sm:text-[2.8rem]">Selected work</h2>
-            <span className="font-hand text-2xl font-semibold text-berry">pick a little rabbit hole ↓</span>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-3">
-            {collections.map((entry, index) => (
-              <a key={entry.slug} href={galleryUrl(entry.slug)} style={{ backgroundColor: entry.color }} className="group relative block border border-berry/20 p-3 text-berry shadow-[2px_3px_0_#76283f20] transition-transform hover:-translate-y-1">
-                <span className="mb-2 flex items-center justify-between font-mono text-sm font-medium uppercase"><span>File {number(index + 1)}</span><Icon name={entry.icon} className="size-5" /></span>
-                <span className="block aspect-[1.6] border-4 border-stock" aria-hidden="true"><Artwork work={entry.works[0]} /></span>
-                <span className="mt-3 flex items-end justify-between gap-2">
-                  <span><span className="block font-display text-[clamp(1.45rem,2.75vw,2.35rem)] leading-[1.05] font-semibold tracking-[-.035em]">{entry.name}</span><span className="mt-0.5 block font-hand text-xl leading-tight text-ink">{entry.note}</span></span>
-                  <Icon name="diagonal" className="mb-0.5 size-5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </span>
-              </a>
-            ))}
-          </div>
-        </section>
-        </>}
+        {index >= 0 ? <GalleryPage index={index} /> : <GalleryIndex openAbout={openAbout} />}
       </main>
       <footer className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line py-3 font-mono text-sm text-muted"><span>© {new Date().getFullYear()} MAX INK</span><span className="font-hand text-2xl text-berry">made with ink & a little glue <span aria-hidden="true">✳</span></span></footer>
 
@@ -269,7 +320,7 @@ export default function App() {
             <div><p className="font-mono text-sm text-berry uppercase">A little introduction</p><h2 id="dialog-title" className="font-display text-4xl font-semibold tracking-tight text-berry sm:text-5xl">Hey, I’m Max.</h2></div>
             <button autoFocus type="button" onClick={() => dialog.current?.close()} aria-label="Close dialog" className={control}><Icon name="close" className="size-5" /></button>
           </header>
-          <div className="border-t border-line pt-5 pb-3 text-lg leading-relaxed text-muted"><p className="max-w-[54ch]">I’m an art student who likes making things that are a little off. Give me a sketchbook, a pile of paper scraps, or a shape that refuses to behave, and I’ll be busy all afternoon.</p><p className="mt-4 max-w-[54ch]">This is where my favorite drawings, collages, and happy accidents live.</p></div>
+          <div className="grid items-center gap-4 border-t border-line pt-5 pb-3 text-lg leading-relaxed text-muted sm:grid-cols-2"><div><p>I’m an art student who likes making things that are a little off. Give me a sketchbook, a pile of paper scraps, or a shape that refuses to behave, and I’ll be busy all afternoon.</p><p className="mt-4">This is where my favorite drawings, collages, and happy accidents live.</p></div><StudioCollage /></div>
         </div>
       </dialog>
     </div>
