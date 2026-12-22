@@ -1,17 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
 const collections = [
-  { name: 'Illustration', note: 'Drawings & oddities', color: '#dbfb72', icon: 'eye', works: [
+  { slug: 'illustration', name: 'Illustration', note: 'Drawings & oddities', color: '#dbfb72', icon: 'eye', works: [
     { name: 'The Watcher', medium: 'Digital illustration', year: '2025', ink: '#bb9cfc', dark: '#251148', form: 'flower' },
     { name: 'Soft Signals', medium: 'Digital ink', year: '2025', ink: '#f9a7bb', dark: '#461335', form: 'rings' },
     { name: 'Night Garden', medium: 'Digital illustration', year: '2024', ink: '#c5e889', dark: '#203c28', form: 'flower' },
   ] },
-  { name: 'Mixed media', note: 'Cut, paste, repeat', color: '#c4aafa', icon: 'cut', works: [
+  { slug: 'mixed-media', name: 'Mixed media', note: 'Cut, paste, repeat', color: '#c4aafa', icon: 'cut', works: [
     { name: 'Scraps of a Dream', medium: 'Digital collage', year: '2025', ink: '#ffd991', dark: '#623525', form: 'collage' },
     { name: 'Static Bloom', medium: 'Ink & collage', year: '2024', ink: '#fed1ea', dark: '#471d45', form: 'flower' },
     { name: 'Paper Planets', medium: 'Paper collage', year: '2024', ink: '#a8d6fb', dark: '#16376a', form: 'collage' },
   ] },
-  { name: 'Experiments', note: 'Happy accidents', color: '#ffac9f', icon: 'spark', works: [
+  { slug: 'experiments', name: 'Experiments', note: 'Happy accidents', color: '#ffac9f', icon: 'spark', works: [
     { name: 'Please Hold', medium: 'Generative study', year: '2025', ink: '#fdad9e', dark: '#531b2a', form: 'rings' },
     { name: 'False Orbit', medium: 'Vector study', year: '2025', ink: '#d7fa76', dark: '#2b3920', form: 'rings' },
     { name: 'Out of Register', medium: 'Digital assemblage', year: '2024', ink: '#c0a2f9', dark: '#322254', form: 'collage' },
@@ -93,46 +93,101 @@ function Artwork({ work }: { work: Work }) {
 }
 
 const control = 'grid size-11 shrink-0 place-items-center border border-[#55534e] text-paper hover:border-acid hover:text-acid'
+const home = import.meta.env.BASE_URL
+const galleryUrl = (slug: string) => `${home}gallery/${slug}`
 
-export default function App() {
-  const [view, setView] = useState<number | 'about' | null>(null)
+function GalleryPage({ index }: { index: number }) {
+  const collection = collections[index]
   const [slide, setSlide] = useState(0)
   const [direction, setDirection] = useState(1)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const opener = useRef<HTMLElement | null>(null)
   const pointer = useRef<{ x: number; y: number } | null>(null)
-  const collection = typeof view === 'number' ? collections[view] : null
-  const current = collection?.works[slide]
-
-  useEffect(() => {
-    const element = dialog.current
-    if (view !== null && element && !element.open) element.showModal()
-  }, [view])
-
-  function open(next: number | 'about', target: HTMLElement) {
-    opener.current = target
-    setDirection(1)
-    setSlide(0)
-    setView(next)
-  }
+  const current = collection.works[slide]
+  const count = collection.works.length
 
   function move(step: number) {
-    if (!collection) return
     setDirection(step)
-    setSlide(index => (index + step + collection.works.length) % collection.works.length)
+    setSlide(position => (position + step + count) % count)
   }
+
+  useEffect(() => {
+    document.title = `${collection.name} — Odd Works`
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || document.querySelector('dialog[open]')) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      event.preventDefault()
+      const step = event.key === 'ArrowLeft' ? -1 : 1
+      setDirection(step)
+      setSlide(position => (position + step + count) % count)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [collection.name, count])
+
+  return (
+    <section aria-labelledby="collection-title" className="py-6 sm:py-9">
+      <a href={`${home}#galleries`} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm uppercase text-muted hover:text-paper"><Icon name="left" className="size-4" /> All galleries</a>
+      <div className="mt-5 grid gap-7 lg:grid-cols-[.68fr_1.32fr] lg:items-start lg:gap-12">
+        <header style={{ color: collection.color }} className="min-w-0 lg:pt-4">
+          <p className="flex items-center gap-3 font-mono text-sm tracking-wider uppercase"><Icon name={collection.icon} className="size-6" /> Collection / {number(index + 1)}</p>
+          <h1 id="collection-title" className="mt-3 text-[clamp(2.6rem,5.2vw,4.6rem)] leading-[.9] font-bold tracking-[-.075em]">{collection.name}</h1>
+          <p className="mt-4 font-mono text-sm text-muted">{collection.note} / {number(count)} WORKS</p>
+        </header>
+        <figure aria-label={`${collection.name} artwork carousel`} className="min-w-0">
+          <div className="touch-pan-y select-none overflow-hidden border border-line" onPointerDown={event => {
+            if (!event.isPrimary || event.button !== 0) return
+            pointer.current = { x: event.clientX, y: event.clientY }
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }} onPointerCancel={() => { pointer.current = null }} onPointerUp={event => {
+            if (!event.isPrimary || !pointer.current) return
+            const dx = event.clientX - pointer.current.x
+            const dy = event.clientY - pointer.current.y
+            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1)
+            pointer.current = null
+          }}>
+            <div key={slide} className={`aspect-[1.6] ${direction < 0 ? 'animate-slide-back' : 'animate-slide-in'}`}><Artwork work={current} /></div>
+          </div>
+          <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+            <div aria-live="polite" aria-atomic="true"><h2 className="text-xl font-bold">{current.name}</h2><p className="font-mono text-sm text-muted">{current.medium} / {current.year}</p><span className="sr-only">Artwork {slide + 1} of {count}</span></div>
+            <div className="flex items-center gap-3">
+              <button type="button" onClick={() => move(-1)} aria-label="Previous artwork" className={control}><Icon name="left" className="size-5" /></button>
+              <span aria-hidden="true" className="font-mono text-sm text-muted">{number(slide + 1)} / {number(count)}</span>
+              <button type="button" onClick={() => move(1)} aria-label="Next artwork" className={control}><Icon name="right" className="size-5" /></button>
+            </div>
+          </figcaption>
+        </figure>
+      </div>
+      <nav aria-label="Other galleries" className="mt-8 flex flex-wrap gap-x-7 gap-y-1 border-t border-line pt-3 sm:mt-10">
+        {collections.filter(entry => entry !== collection).map(entry => (
+          <a key={entry.slug} href={galleryUrl(entry.slug)} style={{ color: entry.color }} className="inline-flex min-h-11 items-center gap-2 font-mono text-sm uppercase hover:underline">{entry.name} <Icon name="diagonal" className="size-4" /></a>
+        ))}
+      </nav>
+    </section>
+  )
+}
+
+export default function App() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const opener = useRef<HTMLElement | null>(null)
+  const index = collections.findIndex(entry => galleryUrl(entry.slug) === window.location.pathname.replace(/\/+$/, ''))
+
+  useEffect(() => {
+    if (index < 0 && window.location.hash === '#galleries') {
+      document.getElementById('galleries')?.scrollIntoView()
+    }
+  }, [index])
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[1440px] flex-col px-5 sm:px-10 lg:px-16">
       <header className="flex min-h-[75px] items-center justify-between gap-3 border-b border-line">
-        <a href="#" aria-label="Max Ink home" className="flex min-h-11 items-center gap-2.5 text-[23px] leading-none font-bold tracking-[-.07em]"><Icon name="spark" className="size-6 text-acid" /> MAX INK<span className="-ml-2 text-acid">.</span></a>
+        <a href={home} aria-label="Max Ink home" className="flex min-h-11 items-center gap-2.5 text-[23px] leading-none font-bold tracking-[-.07em]"><Icon name="spark" className="size-6 text-acid" /> MAX INK<span className="-ml-2 text-acid">.</span></a>
         <nav aria-label="Main navigation" className="flex items-center gap-4 font-mono text-sm uppercase sm:gap-8">
-          <a href="#galleries" className="flex min-h-11 items-center gap-2 text-acid hover:underline"><span aria-hidden="true" className="size-1.5 bg-acid" /> Work</a>
-          <button type="button" onClick={event => open('about', event.currentTarget)} className="min-h-11 cursor-pointer uppercase text-muted hover:text-paper">About</button>
+          <a href={index >= 0 ? `${home}#galleries` : '#galleries'} className="flex min-h-11 items-center gap-2 text-acid hover:underline"><span aria-hidden="true" className="size-1.5 bg-acid" /> Work</a>
+          <button type="button" onClick={event => { opener.current = event.currentTarget; dialog.current?.showModal() }} className="min-h-11 cursor-pointer uppercase text-muted hover:text-paper">About</button>
         </nav>
       </header>
 
       <main className="flex-1">
+        {index >= 0 ? <GalleryPage index={index} /> : <>
         <section aria-labelledby="hero-title" className="grid items-center gap-9 pt-10 pb-10 md:grid-cols-[.87fr_1.13fr] md:gap-8 md:pt-[52px] md:pb-[48px] lg:gap-14">
           <div>
             <div className="mb-4 flex items-center gap-3 font-mono text-sm tracking-wider text-acid uppercase"><span className="h-px w-6 bg-acid" /> The portfolio of Max Ink</div>
@@ -141,11 +196,11 @@ export default function App() {
             <a href="#galleries" className="mt-6 inline-flex min-h-12 items-center gap-4 bg-acid px-4 font-mono text-sm font-semibold text-ink uppercase transition-colors hover:bg-paper">Explore the work <Icon name="diagonal" className="size-4" /></a>
           </div>
           <figure className="min-w-0">
-            <button type="button" onClick={event => open(0, event.currentTarget)} aria-label="View The Watcher in the Illustration gallery" className="group relative block aspect-[1.6] w-full cursor-pointer overflow-hidden border border-[#7c65a2] bg-[#58457e] text-left">
+            <a href={galleryUrl(collections[0].slug)} aria-label="View The Watcher in the Illustration gallery" className="group relative block aspect-[1.6] w-full cursor-pointer overflow-hidden border border-[#7c65a2] bg-[#58457e] text-left">
               <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.035]"><Artwork work={collections[0].works[0]} /></div>
               <span className="absolute top-3 left-3 bg-ink px-2.5 py-1.5 font-mono text-xs tracking-wider text-paper uppercase sm:top-4 sm:left-4">Featured work</span>
               <span className="absolute right-3 bottom-3 grid size-11 place-items-center bg-acid text-ink transition-colors group-hover:bg-paper sm:right-4 sm:bottom-4"><Icon name="diagonal" className="size-5" /></span>
-            </button>
+            </a>
             <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 font-mono text-sm text-muted"><span><span className="text-paper">The Watcher</span> <span aria-hidden="true">/</span> Digital illustration</span><span>FIG. 01</span></figcaption>
           </figure>
         </section>
@@ -157,48 +212,27 @@ export default function App() {
           </div>
           <div className="grid gap-3.5 md:grid-cols-3">
             {collections.map((entry, index) => (
-              <button key={entry.name} type="button" onClick={event => open(index, event.currentTarget)} style={{ backgroundColor: entry.color }} className="group relative flex min-h-[121px] cursor-pointer flex-col justify-between gap-3 border border-transparent px-4 py-3.5 text-left text-ink transition-transform hover:-translate-y-1 focus-visible:outline-paper sm:px-5">
+              <a key={entry.slug} href={galleryUrl(entry.slug)} style={{ backgroundColor: entry.color }} className="group relative flex min-h-[121px] cursor-pointer flex-col justify-between gap-3 border border-transparent px-4 py-3.5 text-left text-ink transition-transform hover:-translate-y-1 focus-visible:outline-paper sm:px-5">
                 <span className="flex w-full items-center justify-between font-mono text-sm font-semibold"><span>/{number(index + 1)}</span><Icon name={entry.icon} className="size-7" /></span>
                 <span className="flex w-full items-end justify-between gap-2">
                   <span><span className="block text-[clamp(1.45rem,2.6vw,2.1rem)] leading-none font-bold tracking-[-.055em]">{entry.name}</span><span className="mt-1.5 block font-mono text-sm">{entry.note}</span></span>
                   <Icon name="diagonal" className="mb-0.5 size-5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </span>
-              </button>
+              </a>
             ))}
           </div>
         </section>
+        </>}
       </main>
       <footer className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line py-3 font-mono text-sm text-muted"><span>© {new Date().getFullYear()} MAX INK</span><span>MADE OF INK & CURIOUS THINGS <span className="text-acid" aria-hidden="true">✳</span></span></footer>
 
-      <dialog ref={dialog} aria-labelledby="dialog-title" onClose={() => { setView(null); opener.current?.focus() }} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }} onKeyDown={event => {
-        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); move(event.key === 'ArrowLeft' ? -1 : 1) }
-      }} className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[820px] overflow-auto border border-[#77736b] bg-ink p-0 text-paper backdrop:bg-black/80">
+      <dialog ref={dialog} aria-labelledby="dialog-title" onClose={() => opener.current?.focus()} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }} className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[820px] overflow-auto border border-[#77736b] bg-ink p-0 text-paper backdrop:bg-black/80">
         <div className="p-4 sm:p-6">
           <header className="mb-4 flex items-center justify-between gap-3">
-            <div><p className="font-mono text-sm uppercase text-acid">{collection && typeof view === 'number' ? `Collection / ${number(view + 1)}` : 'A little introduction'}</p><h2 id="dialog-title" className="text-3xl font-bold tracking-tight sm:text-4xl">{collection?.name ?? 'Hey, I’m Max.'}</h2></div>
+            <div><p className="font-mono text-sm uppercase text-acid">A little introduction</p><h2 id="dialog-title" className="text-3xl font-bold tracking-tight sm:text-4xl">Hey, I’m Max.</h2></div>
             <button autoFocus type="button" onClick={() => dialog.current?.close()} aria-label="Close dialog" className={control}><Icon name="close" className="size-5" /></button>
           </header>
-          {collection && current ? (
-            <>
-              <div className="touch-pan-y overflow-hidden border border-line" onPointerDown={event => { pointer.current = { x: event.clientX, y: event.clientY } }} onPointerCancel={() => { pointer.current = null }} onPointerUp={event => {
-                if (!pointer.current) return
-                const dx = event.clientX - pointer.current.x
-                const dy = event.clientY - pointer.current.y
-                if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1)
-                pointer.current = null
-              }}>
-                <div key={`${view}-${slide}`} className={`aspect-[1.6] ${direction < 0 ? 'animate-slide-back' : 'animate-slide-in'}`}><Artwork work={current} /></div>
-              </div>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
-                <div aria-live="polite" aria-atomic="true"><h3 className="text-xl font-bold">{current.name}</h3><p className="font-mono text-sm text-muted">{current.medium} / {current.year}</p></div>
-                <div className="flex items-center gap-3">
-                  <button type="button" onClick={() => move(-1)} aria-label="Previous artwork" className={control}><Icon name="left" className="size-5" /></button>
-                  <span className="font-mono text-sm text-muted" aria-label={`Artwork ${slide + 1} of ${collection.works.length}`}>{number(slide + 1)} / {number(collection.works.length)}</span>
-                  <button type="button" onClick={() => move(1)} aria-label="Next artwork" className={control}><Icon name="right" className="size-5" /></button>
-                </div>
-              </div>
-            </>
-          ) : <div className="border-t border-line pt-5 pb-3 text-lg leading-relaxed text-muted"><p className="max-w-[54ch]">I’m an art student who likes making things that are a little off. Give me a sketchbook, a pile of paper scraps, or a shape that refuses to behave, and I’ll be busy all afternoon.</p><p className="mt-4 max-w-[54ch]">This is where my favorite drawings, collages, and happy accidents live.</p></div>}
+          <div className="border-t border-line pt-5 pb-3 text-lg leading-relaxed text-muted"><p className="max-w-[54ch]">I’m an art student who likes making things that are a little off. Give me a sketchbook, a pile of paper scraps, or a shape that refuses to behave, and I’ll be busy all afternoon.</p><p className="mt-4 max-w-[54ch]">This is where my favorite drawings, collages, and happy accidents live.</p></div>
         </div>
       </dialog>
     </div>
